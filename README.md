@@ -1,10 +1,10 @@
-# Statblocks
+﻿# Statblocks
 
-Render D&D-style creature statblocks inside Logseq with clickable internal references.
+Render D&D-style creature statblocks and spell cards inside Logseq with clickable internal references.
 
-## Usage
+## Macros
 
-On a creature page:
+On the current creature page:
 
 ```text
 {{renderer :statblocks}}
@@ -16,9 +16,26 @@ From another page:
 {{renderer :statblocks, Dragon Turtle}}
 ```
 
-## Data format
+On the current spell page:
 
-Use page properties for core numbers:
+```text
+{{renderer :spellblocks}}
+```
+
+From another page:
+
+```text
+{{renderer :spellblocks, Fireball}}
+```
+
+The plugin accepts both singular and plural macro names:
+
+- `statblock` / `statblocks`
+- `spellblock` / `spellblocks`
+
+## Creature format
+
+Use page properties for the core numbers:
 
 ```text
 statblock-name:: Dragon Turtle
@@ -48,19 +65,68 @@ Then add section blocks:
 ```text
 - Traits
   - Amphibious. The dragon can breathe air and water.
+- Spells
+  - At will: [[Light]], [[Mage Hand]]
 - Actions
   - Multiattack. The dragon makes three Bite attacks. It can replace one attack with a Tail attack.
   - Bite. Melee Attack Roll: +13, reach 15 ft. Hit: 23 (3d10 + 7) piercing damage.
   - Steam Breath (Recharge 5-6). Constitution Saving Throw: DC 19, each creature in a 60-foot cone. Failure: 56 (16d6) fire damage.
+- {{renderer :statblocks}}
 ```
+
+## Spell format
+
+Use page properties for the compact top grid:
+
+```text
+spell-name:: Fireball
+level:: 3rd
+casting-time:: 1 action
+range:: 150 ft.
+area:: 20-ft. radius sphere
+components:: V, S, M (a tiny ball of bat guano and sulfur)
+duration:: Instantaneous
+school:: Evocation
+attack-save:: DEX save
+damage:: 8d6 fire
+classes:: [[Sorcerer]], [[Wizard]]
+source:: [[Player's Handbook]]
+```
+
+Then add the prose sections as blocks:
+
+```text
+- Description
+  - A bright streak flashes from your pointing finger to a point you choose within range and blossoms with a low roar into an explosion of flame.
+  - Each creature in a 20-foot-radius sphere centered on that point must make a Dexterity saving throw. A target takes 8d6 [[Fire]] damage on a failed save, or half as much damage on a successful one.
+- At Higher Levels
+  - When you cast this spell using a spell slot of 4th level or higher, the damage increases by 1d6 for each slot level above 3rd.
+- Classes
+  - [[Sorcerer]], [[Wizard]]
+- Notes
+  - The fire spreads around corners. It ignites flammable objects in the area that aren’t being worn or carried.
+- {{renderer :spellblocks}}
+```
+
+## Spell damage field
+
+`damage` is a single authored string. The renderer shows it as written.
+
+Supported examples:
+
+- `8d6 fire`
+- `3d10 lightning + 5`
+- `2d8 cold + 1d6 radiant`
+- `8d6 fire; half on save`
 
 ## Linking references
 
-Use explicit page links when you want guaranteed click-through behavior:
+Use explicit internal page links when you want guaranteed click-through behavior:
 
 - `[[Light]]`
 - `[[Spells/Light|Light]]`
 - `[[Darkvision]]`
 - `[[Prone]]`
+- `[[Counterspell]]`
 
-Spell lists also try to auto-link exact page names like `Light, Mage Hand`, but explicit links are the safest option.
+Spell lists also try to auto-link exact page names like `Light, Mage Hand`, but explicit links are still the safest option.
