@@ -1,0 +1,13 @@
+{
+  "name": "logseq-statblocks",
+  "version": "0.1.0",
+  "description": "Render D&D-style statblocks in Logseq with clickable internal references.",
+  "author": "Onnion",
+  "license": "MIT",
+  "main": "index.html",
+  "logseq": {
+    "id": "logseq-statblocks",
+    "title": "Statblocks",
+    "icon": "./icon.svg"
+  }
+}

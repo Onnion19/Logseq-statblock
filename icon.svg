@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Statblocks">
+  <defs>
+    <linearGradient id="shield" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#f7ecd0" />
+      <stop offset="100%" stop-color="#dfc08d" />
+    </linearGradient>
+    <linearGradient id="crest" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#9a3027" />
+      <stop offset="100%" stop-color="#61201a" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="22" fill="#1a1f26" />
+  <path d="M64 14 99 28v30c0 24-14 42-35 56C43 100 29 82 29 58V28z" fill="url(#shield)" stroke="#875b2f" stroke-width="4"/>
+  <path d="M64 32 84 40v17c0 14-8 25-20 34-12-9-20-20-20-34V40z" fill="url(#crest)"/>
+  <path d="M48 62h32M48 74h24M48 50h32" stroke="#f7ecd0" stroke-linecap="round" stroke-width="6"/>
+</svg>

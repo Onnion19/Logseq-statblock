@@ -1,0 +1,239 @@
+﻿.statblocks-slot {
+  margin: 0.45rem 0;
+  width: 100%;
+}
+
+.statblocks-card,
+.statblocks-error {
+  box-sizing: border-box;
+  margin: 0 auto;
+  max-width: 920px;
+  width: 100%;
+}
+
+.statblocks-card {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0) 8%),
+    linear-gradient(180deg, #f6f1e6 0%, #efe7d6 100%);
+  border: 1px solid #b8a277;
+  border-radius: 6px;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.24);
+  color: #251d13;
+  overflow: hidden;
+  position: relative;
+}
+
+.statblocks-card::before {
+  background: linear-gradient(90deg, #d8c29d 0%, #f3e9d4 32%, #d8c29d 100%);
+  content: "";
+  display: block;
+  height: 4px;
+}
+
+.statblocks-inner {
+  padding: 0.65rem 0.8rem 0.8rem;
+}
+
+.statblocks-header {
+  margin-bottom: 0.35rem;
+}
+
+.statblocks-title-link {
+  background: none;
+  border: 0;
+  color: #7d231b;
+  cursor: pointer;
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  font-size: 2rem;
+  font-variant: small-caps;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 0;
+  text-align: left;
+}
+
+.statblocks-title-link:hover,
+.statblocks-link:hover {
+  color: #a72d22;
+}
+
+.statblocks-meta {
+  color: #60625d;
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  font-size: 0.98rem;
+  font-style: italic;
+  margin-top: 0.22rem;
+}
+
+.statblocks-rule {
+  border-top: 1px solid #8a2c23;
+  margin: 0.42rem 0 0.5rem;
+}
+
+.statblocks-body {
+  align-items: start;
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: minmax(280px, 0.96fr) minmax(320px, 1.04fr);
+}
+
+.statblocks-column {
+  min-width: 0;
+}
+
+.statblocks-summary-row,
+.statblocks-source {
+  font-size: 0.99rem;
+  line-height: 1.42;
+  margin-top: 0.16rem;
+}
+
+.statblocks-summary-row {
+  white-space: normal;
+}
+
+.statblocks-label {
+  color: #7d231b;
+  font-weight: 700;
+}
+
+.statblocks-abilities {
+  display: grid;
+  gap: 0.55rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 0.65rem;
+}
+
+.statblocks-ability-table {
+  border-collapse: collapse;
+  font-size: 0.96rem;
+  width: 100%;
+}
+
+.statblocks-ability-table thead th {
+  color: #6a756e;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0 0.3rem 0.12rem;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.statblocks-ability-table thead th:first-child {
+  text-align: left;
+}
+
+.statblocks-ability-table tbody td {
+  background: rgba(240, 226, 201, 0.88);
+  border: 1px solid #d2bf9f;
+  padding: 0.16rem 0.35rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.statblocks-ability-name {
+  color: #7d231b;
+  font-weight: 700;
+  min-width: 3rem;
+  white-space: nowrap;
+  width: 3rem;
+}
+
+.statblocks-ability-score,
+.statblocks-ability-mod,
+.statblocks-ability-save {
+  text-align: center;
+  width: 3rem;
+}
+
+.statblocks-section {
+  margin-top: 0.75rem;
+}
+
+.statblocks-section:first-child {
+  margin-top: 0;
+}
+
+.statblocks-section-title {
+  border-bottom: 1px solid #8a2c23;
+  color: #7d231b;
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  font-size: 1.1rem;
+  font-variant: small-caps;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.4rem;
+  padding-bottom: 0.1rem;
+}
+
+.statblocks-section-note,
+.statblocks-entry {
+  font-size: 0.99rem;
+  line-height: 1.45;
+}
+
+.statblocks-entry {
+  margin-top: 0.4rem;
+}
+
+.statblocks-entry-name {
+  font-style: italic;
+  font-weight: 700;
+}
+
+.statblocks-link {
+  background: none;
+  border: 0;
+  color: #7d231b;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.statblocks-external-link {
+  color: #1a4f81;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.statblocks-nested-list {
+  margin: 0.24rem 0 0.12rem 1.2rem;
+  padding: 0;
+}
+
+.statblocks-nested-list li {
+  margin: 0.14rem 0;
+}
+
+.statblocks-error {
+  background: rgba(125, 35, 27, 0.1);
+  border: 1px solid rgba(125, 35, 27, 0.34);
+  border-radius: 6px;
+  color: var(--ls-primary-text-color, #e6e9ef);
+  padding: 0.8rem 0.95rem;
+}
+
+@media (max-width: 760px) {
+  .statblocks-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .statblocks-inner {
+    padding: 0.6rem;
+  }
+
+  .statblocks-title-link {
+    font-size: 1.7rem;
+  }
+
+  .statblocks-abilities {
+    grid-template-columns: 1fr;
+  }
+}
