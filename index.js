@@ -1,7 +1,16 @@
 ﻿const logseqApi = window.logseq || window.parent?.logseq;
 
 const MACRO_NAMES = new Set(["statblock", "statblocks"]);
-const LEFT_COLUMN_SECTIONS = new Set(["traits", "spells"]);
+const LEFT_COLUMN_SECTIONS = new Set(["traits"]);
+const RIGHT_COLUMN_SECTION_ORDER = [
+  "actions",
+  "spells",
+  "bonusActions",
+  "reactions",
+  "legendaryActions",
+  "mythicActions",
+  "lairActions"
+];
 const SECTION_DEFINITIONS = [
   {
     key: "traits",
@@ -595,21 +604,25 @@ async function buildStatblockModel(pageName) {
   const source = getProperty(propertyMap, ["source"]);
   const sourcePage = getProperty(propertyMap, ["source page", "source-page", "source_page"]);
 
-  const leftSections = [];
-  const rightSections = [];
-
+  const renderedSections = new Map();
   for (const definition of SECTION_DEFINITIONS) {
     const section = sections.get(definition.key);
     if (!section) continue;
     const entries = await enrichEntries(section.entries, definition.key);
     const html = renderSection(section, entries);
-    if (!html.trim()) continue;
-    if (LEFT_COLUMN_SECTIONS.has(definition.key)) {
-      leftSections.push(html);
-    } else {
-      rightSections.push(html);
+    if (html.trim()) {
+      renderedSections.set(definition.key, html);
     }
   }
+
+  const leftSections = SECTION_DEFINITIONS
+    .filter((definition) => LEFT_COLUMN_SECTIONS.has(definition.key))
+    .map((definition) => renderedSections.get(definition.key) || "")
+    .filter(Boolean);
+
+  const rightSections = RIGHT_COLUMN_SECTION_ORDER
+    .map((key) => renderedSections.get(key) || "")
+    .filter(Boolean);
 
   return {
     canonicalName,
