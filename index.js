@@ -2,6 +2,7 @@
 const logseqApi = window.logseq || window.parent?.logseq;
 const CREATURE_MACRO_NAMES = new Set(["statblock", "statblocks"]);
 const SPELL_MACRO_NAMES = new Set(["spellblock", "spellblocks"]);
+const WEAPON_MACRO_NAMES = new Set(["weaponblock", "weaponblocks"]);
 const LEFT_COLUMN_SECTIONS = new Set(["traits"]);
 const RIGHT_COLUMN_SECTION_ORDER = [
   "actions",
@@ -26,6 +27,10 @@ const SPELL_SECTION_DEFINITIONS = [
   { key: "description", title: "Description", aliases: ["description"], propertyAliases: ["description", "desc"] },
   { key: "atHigherLevels", title: "At Higher Levels", aliases: ["at higher levels", "higher levels", "at-higher-levels", "higher-levels"], propertyAliases: ["at higher levels", "higher levels", "at-higher-levels", "higher-levels"] },
   { key: "classes", title: "Classes", aliases: ["classes"], propertyAliases: ["classes"] },
+  { key: "notes", title: "Notes", aliases: ["notes"], propertyAliases: ["notes"] }
+];
+const WEAPON_SECTION_DEFINITIONS = [
+  { key: "description", title: "Description", aliases: ["description"], propertyAliases: ["description", "desc"] },
   { key: "notes", title: "Notes", aliases: ["notes"], propertyAliases: ["notes"] }
 ];
 const DETAIL_ROWS = [
@@ -301,6 +306,13 @@ function renderExternalLink(href, label) {
   return `<a class="statblocks-external-link" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
 }
 
+function extractImageSource(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  const markdownMatch = text.match(/^!\[[^\]]*\]\(([^)]+)\)$/);
+  return markdownMatch ? markdownMatch[1].trim() : text;
+}
+
 function renderTokenizedText(text, options = {}) {
   const source = String(text || "");
   const pattern = /(\[\[[^[\]]+\]\]|\[[^\]]+\]\([^)]+\)|https?:\/\/[^\s<]+)/g;
@@ -445,6 +457,15 @@ function renderSpellSection(section, entries, options = {}) {
   return `<section class="spellblocks-section">${title}${note}${body}</section>`;
 }
 
+function renderWeaponSection(section, entries, options = {}) {
+  const { hideTitle = false } = options;
+  if (!entries.length && !section?.note) return "";
+  const note = section?.note ? `<div class="weaponblocks-section-note">${renderTokenizedText(section.note)}</div>` : "";
+  const title = hideTitle ? "" : `<div class="weaponblocks-section-title">${escapeHtml(section.title)}</div>`;
+  const body = entries.map((entry) => `<div class="weaponblocks-entry">${entry.bodyHtml}${entry.nestedHtml}</div>`).join("");
+  return `<section class="weaponblocks-section">${title}${note}${body}</section>`;
+}
+
 function renderSummaryRow(label, valueHtml) {
   if (!valueHtml) return "";
   return `<div class="statblocks-summary-row"><span class="statblocks-label">${escapeHtml(label)}</span> ${valueHtml}</div>`;
@@ -581,6 +602,27 @@ function buildSpellFields(propertyMap) {
   ];
 }
 
+function buildWeaponFields(propertyMap) {
+  const weaponType = getProperty(propertyMap, ["weapon-type", "weapon type", "type"]);
+  const attributes = getProperty(propertyMap, ["attributes", "attribute"]);
+  const damage = getProperty(propertyMap, ["damage", "dice-damage", "dice damage", "weapon damage", "weapon-damage"]);
+  const damageType = getProperty(propertyMap, ["damage-type", "damage type"]);
+  const properties = getProperty(propertyMap, ["properties"]);
+  const magicalEffects = getProperty(propertyMap, ["magical-effects", "magical effects", "effects", "special effects", "special-effects"]);
+  const charges = getProperty(propertyMap, ["charges"]);
+  const recharge = getProperty(propertyMap, ["recharge", "recovery"]);
+
+  return [
+    { label: "Weapon Type", value: weaponType },
+    { label: "Attributes", value: attributes },
+    { label: "Damage", value: buildSpellValue(damage, damageType ? [damageType] : []) },
+    { label: "Properties", value: properties },
+    { label: "Magical Effects", value: magicalEffects },
+    { label: "Charges", value: charges },
+    { label: "Recharge", value: recharge }
+  ];
+}
+
 async function buildSpellModel(pageName) {
   const context = await buildPageContext(pageName);
   if (!context) return { error: `No page named \"${pageName}\" was found.` };
@@ -620,6 +662,47 @@ function renderSpellField(field) {
   return `<div class="spellblocks-field"><div class="spellblocks-field-label">${escapeHtml(field.label)}</div><div class="spellblocks-field-value">${renderTokenizedText(field.value)}</div></div>`;
 }
 
+async function buildWeaponModel(pageName) {
+  const context = await buildPageContext(pageName);
+  if (!context) return { error: `No page named "${pageName}" was found.` };
+
+  const { canonicalName, blocks, propertyMap } = context;
+  const name = getProperty(propertyMap, ["weapon-name", "weapon name", "item-name", "item name"]) || canonicalName;
+  const imageSrc = extractImageSource(getProperty(propertyMap, ["image", "image-url", "image url", "art", "artwork"]));
+  const source = getProperty(propertyMap, ["source"]);
+  const sourcePage = getProperty(propertyMap, ["source page", "source-page", "source_page"]);
+  const fields = buildWeaponFields(propertyMap);
+  const sections = collectSections(blocks, propertyMap, WEAPON_SECTION_DEFINITIONS);
+
+  const descriptionEntries = await enrichSpellEntries(sections.get("description")?.entries || []);
+  const descriptionHtml = renderWeaponSection({ title: "Description", note: sections.get("description")?.note || "" }, descriptionEntries, { hideTitle: true });
+
+  const secondarySections = [];
+  for (const definition of WEAPON_SECTION_DEFINITIONS.filter((item) => item.key !== "description")) {
+    const section = sections.get(definition.key);
+    if (!section) continue;
+    const entries = await enrichSpellEntries(section.entries);
+    const html = renderWeaponSection(section, entries);
+    if (html.trim()) secondarySections.push(html);
+  }
+
+  return {
+    type: "weapon",
+    canonicalName,
+    name,
+    imageSrc,
+    fields,
+    descriptionHtml,
+    secondarySectionsHtml: secondarySections.join(""),
+    sourceHtml: renderSource(source, sourcePage)
+  };
+}
+
+function renderWeaponField(field) {
+  if (!field.value) return "";
+  return `<div class="weaponblocks-field"><div class="weaponblocks-field-label">${escapeHtml(field.label)}</div><div class="weaponblocks-field-value">${renderTokenizedText(field.value)}</div></div>`;
+}
+
 function renderStatblock(model) {
   if (model.error) return `<div class="statblocks-slot"><div class="statblocks-error">${escapeHtml(model.error)}</div></div>`;
 
@@ -631,10 +714,18 @@ function renderSpellCard(model) {
   const fieldsHtml = model.fields.map(renderSpellField).filter(Boolean).join("");
   return `<div class="statblocks-slot spellblocks-slot"><article class="statblocks-card spellblocks-card"><div class="statblocks-inner spellblocks-inner"><header class="spellblocks-header"><button type="button" class="spellblocks-title" data-page="${escapeAttr(model.canonicalName)}" data-on-click="openPage">${escapeHtml(model.name)}</button></header><div class="spellblocks-rule"></div><section class="spellblocks-grid">${fieldsHtml}</section>${model.descriptionHtml}${model.secondarySectionsHtml}${model.sourceHtml ? `<div class="spellblocks-source">${model.sourceHtml}</div>` : ""}</div></article></div>`;
 }
+
+function renderWeaponCard(model) {
+  if (model.error) return `<div class="statblocks-slot"><div class="statblocks-error">${escapeHtml(model.error)}</div></div>`;
+  const fieldsHtml = model.fields.map(renderWeaponField).filter(Boolean).join("");
+  const imageHtml = model.imageSrc ? `<figure class="weaponblocks-media"><img class="weaponblocks-image" src="${escapeAttr(model.imageSrc)}" alt="${escapeAttr(model.name)}"></figure>` : "";
+  return `<div class="statblocks-slot weaponblocks-slot"><article class="statblocks-card weaponblocks-card"><div class="statblocks-inner weaponblocks-inner"><header class="weaponblocks-header"><button type="button" class="weaponblocks-title" data-page="${escapeAttr(model.canonicalName)}" data-on-click="openPage">${escapeHtml(model.name)}</button></header>${imageHtml}<div class="weaponblocks-rule"></div><section class="weaponblocks-grid">${fieldsHtml}</section>${model.descriptionHtml}${model.secondarySectionsHtml}${model.sourceHtml ? `<div class="weaponblocks-source">${model.sourceHtml}</div>` : ""}</div></article></div>`;
+}
 function getRendererRequest(argumentsList) {
   const macroName = String(argumentsList?.[0] || "").replace(/^:/, "").trim().toLowerCase();
   if (CREATURE_MACRO_NAMES.has(macroName)) return { type: "creature", target: (argumentsList || []).slice(1).join(",").trim() };
   if (SPELL_MACRO_NAMES.has(macroName)) return { type: "spell", target: (argumentsList || []).slice(1).join(",").trim() };
+  if (WEAPON_MACRO_NAMES.has(macroName)) return { type: "weapon", target: (argumentsList || []).slice(1).join(",").trim() };
   return null;
 }
 
@@ -645,8 +736,14 @@ async function renderMacro(event) {
   const currentPage = await logseqApi.Editor.getCurrentPage();
   const currentPageName = currentPage?.originalName || currentPage?.name || currentPage?.title || "";
   const pageName = request.target || currentPageName;
-  const model = pageName ? await (request.type === "spell" ? buildSpellModel(pageName) : buildStatblockModel(pageName)) : { error: "Statblocks could not determine which page to render." };
-  const template = request.type === "spell" ? renderSpellCard(model) : renderStatblock(model);
+  const model = pageName
+    ? await (request.type === "spell"
+      ? buildSpellModel(pageName)
+      : request.type === "weapon"
+        ? buildWeaponModel(pageName)
+        : buildStatblockModel(pageName))
+    : { error: "Statblocks could not determine which page to render." };
+  const template = request.type === "spell" ? renderSpellCard(model) : request.type === "weapon" ? renderWeaponCard(model) : renderStatblock(model);
 
   logseqApi.provideUI({ key: `statblocks-${event.slot}`, slot: event.slot, reset: true, template });
 }
@@ -743,6 +840,46 @@ function insertSpellStarterBlocks() {
   })();
 }
 
+function insertWeaponStarterBlocks() {
+  return (async () => {
+    const currentBlock = await logseqApi.Editor.getCurrentBlock();
+    if (!currentBlock?.uuid) return;
+
+    const starterBlocks = [
+      "weapon-name:: Emberfang Blade",
+      "image:: ../assets/emberfang-blade.png",
+      "weapon-type:: Martial melee weapon",
+      "attribute:: STR, DEX",
+      "damage:: 1d8",
+      "damage-type:: slashing",
+      "properties:: versatile (1d10), finesse",
+      "magical-effects:: Spend 1 charge to deal an extra 2d6 [[Fire]] damage on hit.",
+      "charges:: 3",
+      "recharge:: Regains all charges on a long rest.",
+      "source:: [[Dungeon Master's Guide]]"
+    ];
+
+    let anchor = currentBlock.uuid;
+    for (const line of starterBlocks) {
+      const inserted = await logseqApi.Editor.insertBlock(anchor, line, { sibling: true });
+      anchor = inserted.uuid;
+    }
+
+    const sections = [
+      { heading: "Description", example: "A blackened steel sword etched with ember-red runes. The blade is warm to the touch even when sheathed." },
+      { heading: "Notes", example: "The magical flare does not recharge until the weapon finishes a long rest with at least 1 charge remaining." }
+    ];
+
+    for (const section of sections) {
+      const headingBlock = await logseqApi.Editor.insertBlock(anchor, section.heading, { sibling: true });
+      anchor = headingBlock.uuid;
+      await logseqApi.Editor.insertBlock(headingBlock.uuid, section.example, { sibling: false });
+    }
+
+    await logseqApi.Editor.insertBlock(anchor, "{{renderer :weaponblocks}}", { sibling: true });
+  })();
+}
+
 async function insertRendererMacro(macro) {
   const currentBlock = await logseqApi.Editor.getCurrentBlock();
   if (!currentBlock?.uuid) return;
@@ -767,8 +904,10 @@ function normalizePageNameInput(value) {
 function registerCommands() {
   logseqApi.Editor.registerSlashCommand("Insert statblock renderer", () => insertRendererMacro("{{renderer :statblocks}}"));
   logseqApi.Editor.registerSlashCommand("Insert spellblock renderer", () => insertRendererMacro("{{renderer :spellblocks}}"));
+  logseqApi.Editor.registerSlashCommand("Insert weaponblock renderer", () => insertRendererMacro("{{renderer :weaponblocks}}"));
   logseqApi.Editor.registerSlashCommand("Insert creature statblock starter", insertCreatureStarterBlocks);
   logseqApi.Editor.registerSlashCommand("Insert spellblock starter", insertSpellStarterBlocks);
+  logseqApi.Editor.registerSlashCommand("Insert weaponblock starter", insertWeaponStarterBlocks);
 
   logseqApi.App.registerCommandPalette(
     { key: "statblocks-insert-renderer", label: "Statblocks: Insert creature renderer macro" },
@@ -779,12 +918,20 @@ function registerCommands() {
     () => insertRendererMacro("{{renderer :spellblocks}}")
   );
   logseqApi.App.registerCommandPalette(
+    { key: "statblocks-insert-weapon-renderer", label: "Statblocks: Insert weapon renderer macro" },
+    () => insertRendererMacro("{{renderer :weaponblocks}}")
+  );
+  logseqApi.App.registerCommandPalette(
     { key: "statblocks-insert-creature-starter", label: "Statblocks: Insert creature starter blocks" },
     insertCreatureStarterBlocks
   );
   logseqApi.App.registerCommandPalette(
     { key: "statblocks-insert-spell-starter", label: "Statblocks: Insert spell starter blocks" },
     insertSpellStarterBlocks
+  );
+  logseqApi.App.registerCommandPalette(
+    { key: "statblocks-insert-weapon-starter", label: "Statblocks: Insert weapon starter blocks" },
+    insertWeaponStarterBlocks
   );
 }
 

@@ -44,7 +44,8 @@
 }
 
 .statblocks-title-link,
-.spellblocks-title {
+.spellblocks-title,
+.weaponblocks-title {
   background: none;
   border: 0;
   color: #7d231b;
@@ -62,13 +63,15 @@
   line-height: 1;
 }
 
-.spellblocks-title {
+.spellblocks-title,
+.weaponblocks-title {
   font-size: 1.12rem;
   line-height: 1.05;
 }
 
 .statblocks-title-link:hover,
 .spellblocks-title:hover,
+.weaponblocks-title:hover,
 .statblocks-link:hover {
   color: #a72d22;
 }
@@ -86,7 +89,8 @@
 }
 
 .statblocks-rule,
-.spellblocks-rule {
+.spellblocks-rule,
+.weaponblocks-rule {
   border-top: 1px solid #8a2c23;
 }
 
@@ -111,7 +115,8 @@
 
 .statblocks-summary-row,
 .statblocks-source,
-.spellblocks-source {
+.spellblocks-source,
+.weaponblocks-source {
   font-size: 0.9rem;
   line-height: 1.14;
   margin-top: 0;
@@ -250,40 +255,48 @@
   margin: 0.04rem 0;
 }
 
-.spellblocks-card {
+.spellblocks-card,
+.weaponblocks-card {
   max-width: 780px;
 }
 
-.spellblocks-inner {
+.spellblocks-inner,
+.weaponblocks-inner {
   padding: 0.24rem 0.42rem 0.36rem;
 }
 
-.spellblocks-header {
+.spellblocks-header,
+.weaponblocks-header {
   margin-bottom: 0.02rem;
 }
 
-.spellblocks-rule {
+.spellblocks-rule,
+.weaponblocks-rule {
   margin: 0.08rem 0 0.12rem;
 }
 
-.spellblocks-grid {
+.spellblocks-grid,
+.weaponblocks-grid {
   display: grid;
   gap: 0;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-bottom: 0.16rem;
 }
 
-.spellblocks-field {
+.spellblocks-field,
+.weaponblocks-field {
   border-bottom: 1px solid rgba(138, 44, 35, 0.28);
   min-width: 0;
   padding: 0.12rem 0.26rem 0.14rem;
 }
 
-.spellblocks-field:nth-last-child(-n + 4) {
+.spellblocks-field:nth-last-child(-n + 4),
+.weaponblocks-field:nth-last-child(-n + 4) {
   border-bottom: 0;
 }
 
-.spellblocks-field-label {
+.spellblocks-field-label,
+.weaponblocks-field-label {
   color: #251d13;
   font-size: 0.72rem;
   font-weight: 800;
@@ -292,16 +305,19 @@
   text-transform: uppercase;
 }
 
-.spellblocks-field-value {
+.spellblocks-field-value,
+.weaponblocks-field-value {
   font-size: 0.92rem;
   line-height: 1.14;
 }
 
-.spellblocks-section {
+.spellblocks-section,
+.weaponblocks-section {
   margin-top: 0.12rem;
 }
 
-.spellblocks-section-title {
+.spellblocks-section-title,
+.weaponblocks-section-title {
   border-bottom: 1px solid #8a2c23;
   color: #7d231b;
   font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
@@ -313,8 +329,35 @@
   padding-bottom: 0.01rem;
 }
 
-.spellblocks-source {
+.spellblocks-source,
+.weaponblocks-source {
   margin-top: 0.12rem;
+}
+
+.weaponblocks-entry,
+.weaponblocks-section-note {
+  font-size: 0.89rem;
+  line-height: 1.16;
+}
+
+.weaponblocks-entry,
+.weaponblocks-section-note {
+  margin-top: 0.04rem;
+}
+
+.weaponblocks-media {
+  margin: 0.12rem 0 0.16rem;
+}
+
+.weaponblocks-image {
+  border: 1px solid rgba(138, 44, 35, 0.22);
+  border-radius: 6px;
+  display: block;
+  height: auto;
+  margin: 0 auto;
+  max-height: 260px;
+  max-width: 100%;
+  object-fit: cover;
 }
 
 .statblocks-error {
@@ -330,22 +373,26 @@
     grid-template-columns: 1fr;
   }
 
-  .spellblocks-grid {
+  .spellblocks-grid,
+  .weaponblocks-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .spellblocks-field:nth-last-child(-n + 4) {
+  .spellblocks-field:nth-last-child(-n + 4),
+  .weaponblocks-field:nth-last-child(-n + 4) {
     border-bottom: 1px solid rgba(138, 44, 35, 0.28);
   }
 
-  .spellblocks-field:nth-last-child(-n + 2) {
+  .spellblocks-field:nth-last-child(-n + 2),
+  .weaponblocks-field:nth-last-child(-n + 2) {
     border-bottom: 0;
   }
 }
 
 @media (max-width: 520px) {
   .statblocks-inner,
-  .spellblocks-inner {
+  .spellblocks-inner,
+  .weaponblocks-inner {
     padding: 0.28rem 0.3rem 0.32rem;
   }
 
@@ -353,22 +400,28 @@
     font-size: 1.14rem;
   }
 
-  .spellblocks-title {
+  .spellblocks-title,
+  .weaponblocks-title {
     font-size: 1.02rem;
   }
 
   .statblocks-abilities,
-  .spellblocks-grid {
+  .spellblocks-grid,
+  .weaponblocks-grid {
     grid-template-columns: 1fr;
   }
 
   .spellblocks-field,
+  .weaponblocks-field,
   .spellblocks-field:nth-last-child(-n + 4),
-  .spellblocks-field:nth-last-child(-n + 2) {
+  .weaponblocks-field:nth-last-child(-n + 4),
+  .spellblocks-field:nth-last-child(-n + 2),
+  .weaponblocks-field:nth-last-child(-n + 2) {
     border-bottom: 1px solid rgba(138, 44, 35, 0.28);
   }
 
-  .spellblocks-field:last-child {
+  .spellblocks-field:last-child,
+  .weaponblocks-field:last-child {
     border-bottom: 0;
   }
 }

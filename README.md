@@ -1,6 +1,6 @@
 ﻿# Statblocks
 
-Render D&D-style creature statblocks and spell cards inside Logseq with clickable internal references.
+Render D&D-style creature statblocks, spell cards, and weapon cards inside Logseq with clickable internal references.
 
 ## Macros
 
@@ -28,10 +28,23 @@ From another page:
 {{renderer :spellblocks, Fireball}}
 ```
 
+On the current weapon page:
+
+```text
+{{renderer :weaponblocks}}
+```
+
+From another page:
+
+```text
+{{renderer :weaponblocks, Emberfang Blade}}
+```
+
 The plugin accepts both singular and plural macro names:
 
 - `statblock` / `statblocks`
 - `spellblock` / `spellblocks`
+- `weaponblock` / `weaponblocks`
 
 ## Creature format
 
@@ -130,3 +143,50 @@ Use explicit internal page links when you want guaranteed click-through behavior
 - `[[Counterspell]]`
 
 Spell lists also try to auto-link exact page names like `Light, Mage Hand`, but explicit links are still the safest option.
+
+## Weapon format
+
+Use page properties for the core weapon card:
+
+```text
+weapon-name:: Emberfang Blade
+image:: ../assets/emberfang-blade.png
+weapon-type:: Martial melee weapon
+attribute:: STR, DEX
+damage:: 1d8
+damage-type:: slashing
+properties:: versatile (1d10), finesse
+magical-effects:: Spend 1 charge to deal an extra 2d6 [[Fire]] damage on hit.
+charges:: 3
+recharge:: Regains all charges on a long rest.
+source:: [[Dungeon Master's Guide]]
+```
+
+Then add the prose sections as blocks:
+
+```text
+- Description
+  - A blackened steel sword etched with ember-red runes. The blade is warm to the touch even when sheathed.
+  - The weapon can be used with either Strength or Dexterity, making it a good test case for versatile attribute support.
+- Notes
+  - If all charges are spent, the blade becomes nonmagical until it finishes a long rest.
+- {{renderer :weaponblocks}}
+```
+
+## Weapon fields
+
+The weapon renderer is page-property-first and supports these main fields:
+
+- `weapon-name`
+- `image`
+- `weapon-type`
+- `attribute` or `attributes`
+- `damage`
+- `damage-type`
+- `properties`
+- `magical-effects`
+- `charges`
+- `recharge`
+- `source`
+
+The `image` field can be a direct path/URL or markdown image syntax such as `![Emberfang](../assets/emberfang-blade.png)`.
