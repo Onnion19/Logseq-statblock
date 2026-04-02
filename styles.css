@@ -166,6 +166,7 @@
   background: rgba(240, 226, 201, 0.88);
   border: 1px solid #d2bf9f;
   padding: 0.05rem 0.16rem;
+  color: #dadada;
   vertical-align: middle;
   white-space: nowrap;
 }
