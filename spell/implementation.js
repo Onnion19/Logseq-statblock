@@ -1,4 +1,4 @@
-﻿import { SPELL_LAYOUT } from "./layout.js";
+import { SPELL_LAYOUT } from "./layout.js";
 import { collectSections, escapeAttr, escapeHtml, getProperty } from "../shared/utils.js";
 import {
   buildPageContext,
@@ -18,9 +18,10 @@ const SPELL_SECTION_DEFINITIONS = [
   { key: "classes", title: "Classes", aliases: ["classes"], propertyAliases: ["classes"] },
   { key: "notes", title: "Notes", aliases: ["notes"], propertyAliases: ["notes"] },
 ];
+const SPELL_ROOT_ALIASES = ["Spell Block"];
 
 /**
- * Builds the ordered spell field map from page properties.
+ * Builds the ordered spell field map from the scoped Attributes block.
  */
 function buildFieldValues(propertyMap) {
   const level = getProperty(propertyMap, ["level"]);
@@ -53,13 +54,17 @@ function buildFieldValues(propertyMap) {
  * Prerequisite: the shared renderer core must be configured before this runs.
  */
 export async function buildModel(pageName) {
-  const context = await buildPageContext(pageName);
+  const context = await buildPageContext(pageName, { rootAliases: SPELL_ROOT_ALIASES });
   if (!context) return { error: `No page named "${pageName}" was found.` };
+  if (context.error) return { error: context.error };
 
   const { canonicalName, blocks, propertyMap } = context;
   const name = getProperty(propertyMap, ["spell-name", "spell name"]) || canonicalName;
   const fieldValues = buildFieldValues(propertyMap);
-  const sections = collectSections(blocks, propertyMap, SPELL_SECTION_DEFINITIONS);
+  const sections = collectSections(blocks, propertyMap, SPELL_SECTION_DEFINITIONS, {
+    topLevelOnly: true,
+    allowPropertyFallback: false,
+  });
   const sectionsHtml = {};
 
   for (const definition of SPELL_SECTION_DEFINITIONS) {
@@ -111,6 +116,7 @@ export function render(model) {
  */
 export async function insertStarterBlocks() {
   await insertStarterTemplate({
+    rootHeading: "Spell Block",
     starterBlocks: [
       "spell-name:: Fireball",
       "level:: 3rd",
@@ -122,7 +128,6 @@ export async function insertStarterBlocks() {
       "school:: Evocation",
       "attack-save:: DEX save",
       "damage:: 8d6 fire",
-      "classes:: [[Sorcerer]], [[Wizard]]",
       "source:: [[Player's Handbook]]",
     ],
     sections: [
@@ -149,4 +154,5 @@ export const spellRenderer = {
   render,
   insertStarterBlocks,
 };
+
 

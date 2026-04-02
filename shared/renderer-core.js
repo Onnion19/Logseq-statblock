@@ -1,8 +1,11 @@
-﻿import {
+import {
   buildPropertyMap,
+  buildPropertyMapFromBlocks,
   escapeAttr,
   escapeHtml,
   extractAliasesFromPage,
+  findChildBlock,
+  findTopLevelBlock,
   getBlockChildren,
   getBlockText,
   normalizeKey,
@@ -253,7 +256,7 @@ export async function enrichCreatureEntries(entries, mode = "trait") {
 }
 
 /**
- * Enriches plain text sections used by spell and weapon cards.
+ * Enriches plain text sections used by spell, weapon, and character cards.
  */
 export async function enrichTextEntries(entries) {
   const output = [];
@@ -287,7 +290,7 @@ export function renderCreatureSection(section, entries) {
  * Renders generic text sections for spell and weapon cards.
  */
 export function renderTextSection(section, entries, options = {}) {
-  const { classPrefix, hideTitle = false } = options;
+  const { classPrefix, hideTitle = false, sectionClassName = "", bodyClassName = "" } = options;
   if (!entries.length && !section?.note) return "";
 
   const noteClass = `${classPrefix}-section-note`;
@@ -297,8 +300,10 @@ export function renderTextSection(section, entries, options = {}) {
   const note = section?.note ? `<div class="${noteClass}">${renderTokenizedText(section.note)}</div>` : "";
   const title = hideTitle ? "" : `<div class="${titleClass}">${escapeHtml(section.title)}</div>`;
   const body = entries.map((entry) => `<div class="${entryClass}">${entry.bodyHtml}${entry.nestedHtml}</div>`).join("");
+  const wrappedBody = bodyClassName ? `<div class="${bodyClassName}">${body}</div>` : body;
+  const sectionClasses = [sectionClass, sectionClassName].filter(Boolean).join(" ");
 
-  return `<section class="${sectionClass}">${title}${note}${body}</section>`;
+  return `<section class="${sectionClasses}">${title}${note}${wrappedBody}</section>`;
 }
 
 /**
@@ -338,19 +343,52 @@ export function renderSource(source, sourcePage) {
 }
 
 /**
- * Loads a page and its block tree, then builds the normalized property map.
+ * Loads a page and either returns the whole block tree or a required named root subtree.
  *
  * Prerequisite: `configureRendererCore` must be called before this runs.
  */
-export async function buildPageContext(pageName) {
+export async function buildPageContext(pageName, options = {}) {
   const api = requireLogseqApi();
   const page = await api.Editor.getPage(pageName);
   if (!page) return null;
 
   const canonicalName = page.originalName || page.name || page.title || pageName;
-  const blocks = await api.Editor.getPageBlocksTree(canonicalName);
-  const propertyMap = buildPropertyMap(page, blocks);
-  return { page, canonicalName, blocks, propertyMap };
+  const pageBlocks = await api.Editor.getPageBlocksTree(canonicalName);
+  const { rootAliases = [] } = options;
+
+  if (!rootAliases.length) {
+    const propertyMap = buildPropertyMap(page, pageBlocks);
+    return { page, canonicalName, blocks: pageBlocks, propertyMap };
+  }
+
+  const rootBlock = findTopLevelBlock(pageBlocks, rootAliases);
+  if (!rootBlock) {
+    return {
+      page,
+      canonicalName,
+      error: `Expected a top-level "${rootAliases[0]}" block on "${canonicalName}".`,
+    };
+  }
+
+  const attributesBlock = findChildBlock(rootBlock, ["Attributes"]);
+  if (!attributesBlock) {
+    return {
+      page,
+      canonicalName,
+      error: `Expected an "Attributes" block inside "${rootAliases[0]}" on "${canonicalName}".`,
+    };
+  }
+
+  const scopedBlocks = getBlockChildren(rootBlock).filter((child) => child !== attributesBlock);
+  const propertyMap = buildPropertyMapFromBlocks(getBlockChildren(attributesBlock));
+  return {
+    page,
+    canonicalName,
+    blocks: scopedBlocks,
+    propertyMap,
+    rootBlock,
+    attributesBlock,
+  };
 }
 
 /**
@@ -379,7 +417,7 @@ export function buildRangeArea(range, area) {
 }
 
 /**
- * Renders a field block for spell and weapon metadata grids.
+ * Renders a field block for spell, weapon, and character metadata grids.
  */
 export function renderFieldBlock(classPrefix, field) {
   if (!field.value) return "";
@@ -387,28 +425,37 @@ export function renderFieldBlock(classPrefix, field) {
 }
 
 /**
- * Inserts a starter template under the current block.
+ * Inserts a starter template under the current block using the required root structure.
  *
  * Prerequisite: `configureRendererCore` must be called before this runs.
  */
-export async function insertStarterTemplate({ starterBlocks, sections, macro }) {
+export async function insertStarterTemplate({ rootHeading, starterBlocks, sections, macro }) {
   const api = requireLogseqApi();
   const currentBlock = await api.Editor.getCurrentBlock();
   if (!currentBlock?.uuid) return;
 
-  let anchor = currentBlock.uuid;
+  const rootBlock = await api.Editor.insertBlock(currentBlock.uuid, rootHeading, { sibling: true });
+  const attributesBlock = await api.Editor.insertBlock(rootBlock.uuid, "Attributes", { sibling: false });
+
+  let attributeAnchor = null;
   for (const line of starterBlocks) {
-    const inserted = await api.Editor.insertBlock(anchor, line, { sibling: true });
-    anchor = inserted.uuid;
+    if (!attributeAnchor) {
+      const inserted = await api.Editor.insertBlock(attributesBlock.uuid, line, { sibling: false });
+      attributeAnchor = inserted.uuid;
+    } else {
+      const inserted = await api.Editor.insertBlock(attributeAnchor, line, { sibling: true });
+      attributeAnchor = inserted.uuid;
+    }
   }
 
+  let rootAnchor = attributesBlock.uuid;
   for (const section of sections) {
-    const headingBlock = await api.Editor.insertBlock(anchor, section.heading, { sibling: true });
-    anchor = headingBlock.uuid;
+    const headingBlock = await api.Editor.insertBlock(rootAnchor, section.heading, { sibling: true });
+    rootAnchor = headingBlock.uuid;
     await api.Editor.insertBlock(headingBlock.uuid, section.example, { sibling: false });
   }
 
-  await api.Editor.insertBlock(anchor, macro, { sibling: true });
+  await api.Editor.insertBlock(rootBlock.uuid, macro, { sibling: true });
 }
 
 /**

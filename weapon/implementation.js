@@ -1,4 +1,4 @@
-﻿import { WEAPON_LAYOUT } from "./layout.js";
+import { WEAPON_LAYOUT } from "./layout.js";
 import { collectSections, escapeAttr, escapeHtml, extractImageSource, getProperty } from "../shared/utils.js";
 import {
   buildPageContext,
@@ -14,9 +14,10 @@ const WEAPON_SECTION_DEFINITIONS = [
   { key: "description", title: "Description", aliases: ["description"], propertyAliases: ["description", "desc"] },
   { key: "notes", title: "Notes", aliases: ["notes"], propertyAliases: ["notes"] },
 ];
+const WEAPON_ROOT_ALIASES = ["Weapon Block"];
 
 /**
- * Builds the ordered weapon field map from page properties.
+ * Builds the ordered weapon field map from the scoped Attributes block.
  */
 function buildFieldValues(propertyMap) {
   const weaponType = getProperty(propertyMap, ["weapon-type", "weapon type", "type"]);
@@ -45,14 +46,18 @@ function buildFieldValues(propertyMap) {
  * Prerequisite: the shared renderer core must be configured before this runs.
  */
 export async function buildModel(pageName) {
-  const context = await buildPageContext(pageName);
+  const context = await buildPageContext(pageName, { rootAliases: WEAPON_ROOT_ALIASES });
   if (!context) return { error: `No page named "${pageName}" was found.` };
+  if (context.error) return { error: context.error };
 
   const { canonicalName, blocks, propertyMap } = context;
   const name = getProperty(propertyMap, ["weapon-name", "weapon name", "item-name", "item name"]) || canonicalName;
   const imageSrc = extractImageSource(getProperty(propertyMap, ["image", "image-url", "image url", "art", "artwork"]));
   const fieldValues = buildFieldValues(propertyMap);
-  const sections = collectSections(blocks, propertyMap, WEAPON_SECTION_DEFINITIONS);
+  const sections = collectSections(blocks, propertyMap, WEAPON_SECTION_DEFINITIONS, {
+    topLevelOnly: true,
+    allowPropertyFallback: false,
+  });
   const sectionsHtml = {};
 
   for (const definition of WEAPON_SECTION_DEFINITIONS) {
@@ -108,6 +113,7 @@ export function render(model) {
  */
 export async function insertStarterBlocks() {
   await insertStarterTemplate({
+    rootHeading: "Weapon Block",
     starterBlocks: [
       "weapon-name:: Emberfang Blade",
       "image:: ../assets/emberfang-blade.png",
@@ -143,3 +149,4 @@ export const weaponRenderer = {
   render,
   insertStarterBlocks,
 };
+

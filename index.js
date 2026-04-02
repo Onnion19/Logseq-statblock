@@ -1,4 +1,5 @@
-﻿import { monsterRenderer } from "./monster/implementation.js";
+import { characterCompactRenderer, characterRenderer } from "./character/implementation.js";
+import { monsterRenderer } from "./monster/implementation.js";
 import { spellRenderer } from "./spell/implementation.js";
 import { weaponRenderer } from "./weapon/implementation.js";
 import {
@@ -11,7 +12,7 @@ import {
 import { normalizePageNameInput } from "./shared/utils.js";
 
 const logseqApi = window.logseq || window.parent?.logseq;
-const renderers = [monsterRenderer, spellRenderer, weaponRenderer];
+const renderers = [monsterRenderer, spellRenderer, weaponRenderer, characterRenderer, characterCompactRenderer];
 
 /**
  * Registers slash commands and command palette entries for every renderer type.
@@ -21,10 +22,15 @@ const renderers = [monsterRenderer, spellRenderer, weaponRenderer];
 function registerCommands() {
   for (const renderer of renderers) {
     logseqApi.Editor.registerSlashCommand(renderer.commands.slashRendererLabel, () => insertRendererMacro(renderer.rendererMacro));
-    logseqApi.Editor.registerSlashCommand(renderer.commands.slashStarterLabel, renderer.insertStarterBlocks);
-
     logseqApi.App.registerCommandPalette(renderer.commands.paletteRenderer, () => insertRendererMacro(renderer.rendererMacro));
-    logseqApi.App.registerCommandPalette(renderer.commands.paletteStarter, renderer.insertStarterBlocks);
+
+    if (renderer.commands.slashStarterLabel) {
+      logseqApi.Editor.registerSlashCommand(renderer.commands.slashStarterLabel, renderer.insertStarterBlocks);
+    }
+
+    if (renderer.commands.paletteStarter) {
+      logseqApi.App.registerCommandPalette(renderer.commands.paletteStarter, renderer.insertStarterBlocks);
+    }
   }
 }
 

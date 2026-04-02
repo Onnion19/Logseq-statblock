@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Normalizes a property or alias key for case-insensitive lookups.
  */
 export function normalizeKey(value) {
@@ -54,6 +54,28 @@ export function getBlockText(block) {
 export function getBlockChildren(block) {
   if (!Array.isArray(block?.children)) return [];
   return block.children.filter((child) => child && typeof child === "object" && !Array.isArray(child));
+}
+
+/**
+ * Checks whether a block text matches one of the provided aliases.
+ */
+export function matchesBlockAlias(text, aliases) {
+  const normalizedText = normalizeKey(text);
+  return (aliases || []).some((alias) => normalizeKey(alias) === normalizedText);
+}
+
+/**
+ * Finds a top-level block whose text matches one of the provided aliases.
+ */
+export function findTopLevelBlock(blocks, aliases) {
+  return (blocks || []).find((block) => matchesBlockAlias(getBlockText(block), aliases)) || null;
+}
+
+/**
+ * Finds a direct child block whose text matches one of the provided aliases.
+ */
+export function findChildBlock(block, aliases) {
+  return getBlockChildren(block).find((child) => matchesBlockAlias(getBlockText(child), aliases)) || null;
 }
 
 /**
@@ -141,6 +163,13 @@ export function buildPropertyMap(page, blocks) {
 }
 
 /**
+ * Builds a normalized property map from a dedicated block subtree only.
+ */
+export function buildPropertyMapFromBlocks(blocks) {
+  return buildPropertyMap(null, blocks);
+}
+
+/**
  * Looks up the first matching property value from a normalized property map.
  *
  * Prerequisite: `propertyMap` should be created by `buildPropertyMap`.
@@ -206,14 +235,15 @@ export function parsePropertyEntries(value) {
 }
 
 /**
- * Collects section content from block headings first, then property fallbacks.
+ * Collects section content from matching headings, optionally allowing property fallback.
  *
  * Prerequisite: section definitions must expose `key`, `title`, `aliases`, and property aliases.
  */
-export function collectSections(blocks, propertyMap, definitions) {
+export function collectSections(blocks, propertyMap, definitions, options = {}) {
+  const { topLevelOnly = false, allowPropertyFallback = true } = options;
   const sections = new Map();
 
-  walkBlocks(blocks, (block) => {
+  const handleBlock = (block) => {
     const info = findSectionDefinition(getBlockText(block), definitions);
     if (!info || sections.has(info.definition.key)) return;
     sections.set(info.definition.key, {
@@ -225,10 +255,16 @@ export function collectSections(blocks, propertyMap, definitions) {
         children: getBlockChildren(child),
       })),
     });
-  });
+  };
+
+  if (topLevelOnly) {
+    for (const block of blocks || []) handleBlock(block);
+  } else {
+    walkBlocks(blocks, handleBlock);
+  }
 
   for (const definition of definitions) {
-    if (!sections.has(definition.key)) {
+    if (!sections.has(definition.key) && allowPropertyFallback) {
       const propertyValue = getProperty(propertyMap, definition.propertyAliases || []);
       if (propertyValue) {
         sections.set(definition.key, {
@@ -238,7 +274,7 @@ export function collectSections(blocks, propertyMap, definitions) {
           entries: parsePropertyEntries(propertyValue),
         });
       }
-    } else if (definition.noteAliases) {
+    } else if (sections.has(definition.key) && definition.noteAliases) {
       const current = sections.get(definition.key);
       if (!current.note) current.note = getProperty(propertyMap, definition.noteAliases);
     }

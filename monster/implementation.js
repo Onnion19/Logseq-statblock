@@ -1,4 +1,4 @@
-﻿import { MONSTER_LAYOUT } from "./layout.js";
+import { MONSTER_LAYOUT } from "./layout.js";
 import { collectSections, escapeAttr, escapeHtml, formatModifier, getAbilityModifier, getProperty, parseNumericModifier, parseSaveMap } from "../shared/utils.js";
 import {
   buildPageContext,
@@ -21,6 +21,7 @@ const MONSTER_SECTION_DEFINITIONS = [
   { key: "mythicActions", title: "Mythic Actions", aliases: ["mythic actions", "mythic-actions", "mythic_actions"], propertyAliases: ["mythic actions", "mythic-actions", "mythic_actions"], noteAliases: ["mythic description", "mythic-description", "mythic_description"] },
   { key: "lairActions", title: "Lair Actions", aliases: ["lair actions", "lair-actions", "lair_actions"], propertyAliases: ["lair actions", "lair-actions", "lair_actions"], noteAliases: ["lair description", "lair-description", "lair_description"] },
 ];
+const MONSTER_ROOT_ALIASES = ["Statblock"];
 
 /**
  * Builds the structured monster model from a Logseq page.
@@ -28,12 +29,16 @@ const MONSTER_SECTION_DEFINITIONS = [
  * Prerequisite: the shared renderer core must be configured before this runs.
  */
 export async function buildModel(pageName) {
-  const context = await buildPageContext(pageName);
+  const context = await buildPageContext(pageName, { rootAliases: MONSTER_ROOT_ALIASES });
   if (!context) return { error: `No page named "${pageName}" was found.` };
+  if (context.error) return { error: context.error };
 
   const { canonicalName, blocks, propertyMap } = context;
   const savesMap = parseSaveMap(getProperty(propertyMap, ["saves", "saving throws", "saving-throws"]));
-  const sections = collectSections(blocks, propertyMap, MONSTER_SECTION_DEFINITIONS);
+  const sections = collectSections(blocks, propertyMap, MONSTER_SECTION_DEFINITIONS, {
+    topLevelOnly: true,
+    allowPropertyFallback: false,
+  });
   const name = getProperty(propertyMap, ["statblock name", "statblock-name", "statblock_name"]) || canonicalName;
   const size = getProperty(propertyMap, ["size"]);
   const type = getProperty(propertyMap, ["type"]);
@@ -112,6 +117,7 @@ export function render(model) {
  */
 export async function insertStarterBlocks() {
   await insertStarterTemplate({
+    rootHeading: "Statblock",
     starterBlocks: [
       "statblock-name:: Creature Name",
       "size:: Medium",
